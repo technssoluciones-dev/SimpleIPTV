@@ -1,0 +1,255 @@
+{
+  "resumen": {
+    "suite_parser": {
+      "total": 17,
+      "ok": 17
+    },
+    "suite_normalize": {
+      "total": 4,
+      "ok": 4
+    },
+    "suite_decode": {
+      "total": 3,
+      "ok": 2
+    },
+    "rendimiento_50k": {
+      "canales": 50000,
+      "grupos": 50,
+      "segundos": 0.283,
+      "canales_por_segundo": 176535
+    }
+  },
+  "casos_parser": [
+    {
+      "caso": "basico",
+      "descripcion": "#EXTINF simple con nombre",
+      "estado": "OK",
+      "errores": [],
+      "canales": 1,
+      "grupos": [
+        "Otros"
+      ],
+      "skipped": 0
+    },
+    {
+      "caso": "nombre_con_comas",
+      "descripcion": "Nombre con comas tras atributos",
+      "estado": "OK",
+      "errores": [],
+      "canales": 1,
+      "grupos": [
+        "Noticias"
+      ],
+      "skipped": 0
+    },
+    {
+      "caso": "atributo_con_comas",
+      "descripcion": "Atributo con comas en el valor",
+      "estado": "OK",
+      "errores": [],
+      "canales": 1,
+      "grupos": [
+        "Deportes, Federados"
+      ],
+      "skipped": 0
+    },
+    {
+      "caso": "sin_extinf",
+      "descripcion": "URL sin #EXTINF previo -> nombre deducido de la URL",
+      "estado": "OK",
+      "errores": [],
+      "canales": 1,
+      "grupos": [
+        "Otros"
+      ],
+      "skipped": 0
+    },
+    {
+      "caso": "rtsp",
+      "descripcion": "rtsp:// es reproducible",
+      "estado": "OK",
+      "errores": [],
+      "canales": 1,
+      "grupos": [
+        "Otros"
+      ],
+      "skipped": 0
+    },
+    {
+      "caso": "rtmp_no_soportado",
+      "descripcion": "rtmp:// se descarta y resetea el EXTINF pendiente",
+      "estado": "OK",
+      "errores": [],
+      "canales": 1,
+      "grupos": [
+        "Otros"
+      ],
+      "skipped": 1
+    },
+    {
+      "caso": "linea_basura",
+      "descripcion": "Línea basura se descarta y RESETÉA el EXTINF pendiente (el nombre no se arrastra)",
+      "estado": "OK",
+      "errores": [],
+      "canales": 1,
+      "grupos": [
+        "Otros"
+      ],
+      "skipped": 1
+    },
+    {
+      "caso": "directivas_ignoradas",
+      "descripcion": "#EXTVLCOPT / #KODIPROP / #EXTGRP se ignoran",
+      "estado": "OK",
+      "errores": [],
+      "canales": 1,
+      "grupos": [
+        "Otros"
+      ],
+      "skipped": 0
+    },
+    {
+      "caso": "sin_grupo",
+      "descripcion": "Canal sin group-title -> Otros",
+      "estado": "OK",
+      "errores": [],
+      "canales": 1,
+      "grupos": [
+        "Otros"
+      ],
+      "skipped": 0
+    },
+    {
+      "caso": "nombre_vacio_fallback_tvgname",
+      "descripcion": "EXTINF sin nombre -> usa tvg-name",
+      "estado": "OK",
+      "errores": [],
+      "canales": 1,
+      "grupos": [
+        "Otros"
+      ],
+      "skipped": 0
+    },
+    {
+      "caso": "nombre_vacio_fallback_url",
+      "descripcion": "EXTINF sin nombre ni tvg-name -> deduce de URL",
+      "estado": "OK",
+      "errores": [],
+      "canales": 1,
+      "grupos": [
+        "Otros"
+      ],
+      "skipped": 0
+    },
+    {
+      "caso": "crlf",
+      "descripcion": "Saltos CRLF",
+      "estado": "OK",
+      "errores": [],
+      "canales": 1,
+      "grupos": [
+        "Otros"
+      ],
+      "skipped": 0
+    },
+    {
+      "caso": "mayusculas_extinf",
+      "descripcion": "#EXTINF en mayúsculas/minúsculas mixtas",
+      "estado": "OK",
+      "errores": [],
+      "canales": 1,
+      "grupos": [
+        "Otros"
+      ],
+      "skipped": 0
+    },
+    {
+      "caso": "comillas_simples",
+      "descripcion": "Atributos con comillas simples (no estándar): se pierden atributos",
+      "estado": "OK",
+      "errores": [],
+      "canales": 1,
+      "grupos": [
+        "Otros"
+      ],
+      "skipped": 0
+    },
+    {
+      "caso": "duplicados_mismo_grupo",
+      "descripcion": "Dos canales idénticos en nombre+grupo -> misma stableKey (colisión)",
+      "estado": "OK",
+      "errores": [],
+      "canales": 2,
+      "grupos": [
+        "Deportes"
+      ],
+      "skipped": 0
+    },
+    {
+      "caso": "colision_tvgid",
+      "descripcion": "Dos canales con el mismo tvg-id -> misma stableKey (colisión real de la lista)",
+      "estado": "OK",
+      "errores": [],
+      "canales": 2,
+      "grupos": [
+        "Cricket"
+      ],
+      "skipped": 0
+    },
+    {
+      "caso": "grupos_case_sensitive",
+      "descripcion": "Grupos que difieren solo en mayúsculas -> DOS pestañas distintas (duplicado visual)",
+      "estado": "OK",
+      "errores": [],
+      "canales": 2,
+      "grupos": [
+        "Deportes",
+        "deportes"
+      ],
+      "skipped": 0
+    }
+  ],
+  "casos_normalize": [
+    {
+      "entrada": "CANAL ÁÉ-ÍO",
+      "esperado": "canal ae io",
+      "real": "canal ae io",
+      "estado": "OK"
+    },
+    {
+      "entrada": "  Fox   Sports HD+ ",
+      "esperado": "fox sports hd",
+      "real": "fox sports hd",
+      "estado": "OK"
+    },
+    {
+      "entrada": "Ñandú TV",
+      "esperado": "nandu tv",
+      "real": "nandu tv",
+      "estado": "OK"
+    },
+    {
+      "entrada": "Cine.Max",
+      "esperado": "cine max",
+      "real": "cine max",
+      "estado": "OK"
+    }
+  ],
+  "casos_decode": [
+    {
+      "caso": "BOM UTF-8",
+      "estado": "OK",
+      "detalle": "'http://s/a.m3u8'"
+    },
+    {
+      "caso": "Latin-1 sin BOM (fallback)",
+      "estado": "OK",
+      "detalle": "'#EXTINF:-1,Cañón'"
+    },
+    {
+      "caso": "UTF-16LE sin BOM",
+      "estado": "LIMITACION",
+      "detalle": "UTF-16LE sin BOM: nombres rotos -> '#\\x00E\\x00X\\x00T\\x00I\\x00N\\x00F\\x00:\\x00-\\x001\\x00,\\x00N\\x00i\\x00ñ\\x00o\\x00 \\x00T\\x00V\\x00' (documentado como limitación)"
+    }
+  ]
+}

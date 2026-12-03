@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Simple IPTV</string>
+    <string name="app_name_upper">SIMPLE IPTV</string>
+
+    <!-- Pantalla principal -->
+    <string name="refresh">Actualizar lista</string>
+    <string name="search">Buscar</string>
+    <string name="search_title">Buscar canales</string>
+    <string name="search_hint">Nombre, categoría o ID del canal</string>
+    <string name="search_results">Resultados</string>
+    <string name="ok">Aceptar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="channel_list_count">%1$s · %2$d canales</string>
+    <string name="list_updated">Lista actualizada: %1$d canales en %2$d categorías</string>
+    <string name="list_error">Error: %1$s</string>
+    <string name="no_source">No hay lista configurada</string>
+    <string name="signal_unavailable">⚠ Señal no disponible</string>
+    <string name="favorite_added">⭐ Agregado a favoritos</string>
+    <string name="favorite_removed">Quitado de favoritos</string>
+    <string name="back_again_exit">Pulsa ATRÁS otra vez para salir</string>
+
+    <!-- Reproductor -->
+    <string name="empty_playlist">La lista está vacía</string>
+    <string name="retrying">Reintentando conexión…</string>
+    <string name="channel_unavailable">⚠ Canal no disponible — usa ARRIBA/ABAJO para cambiar</string>
+
+    <!-- Configuración inicial -->
+    <string name="setup_subtitle">Agrega tu lista M3U para comenzar</string>
+    <string name="url_hint">http://servidor.com/lista.m3u</string>
+    <string name="load_url">CARGAR LISTA POR URL</string>
+    <string name="pick_file">ELEGIR ARCHIVO M3U…</string>
+    <string name="invalid_url">Ingresa una URL válida (http/https)</string>
+    <string name="downloading">Descargando lista…</string>
+    <string name="reading_file">Leyendo archivo…</string>
+    <string name="list_loaded">%1$d canales · %2$d categorías</string>
+    <string name="ready">¡Listo!</string>
+</resources>

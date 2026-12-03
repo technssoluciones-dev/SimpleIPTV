@@ -1,0 +1,23 @@
+id,severidad,titulo,archivo,linea,evidencia,mejora
+H-01,Alta,Pantalla negra al volver de segundo plano (player no se recrea),app/src/main/java/com/simpleiptv/player/ui/PlayerActivity.kt,221-227,onStop libera player; no hay onStart que lo recree,M1
+H-02,Alta,stableKey colisiona y rompe favoritos/recientes/recall,app/src/main/java/com/simpleiptv/player/model/Channel.kt,20-22,100 claves duplicadas y 236 canales afectados (5,0%) en la lista embebida,M2
+H-03,Alta,README dice app neutral pero el APK lleva lista de 4704 canales de terceros,app/src/main/assets/lista_integrada.m3u,1,1.112.072 bytes; epgshare01/plex/wurl/amagi,M3 (ruta A/B)
+H-04,Media,Preview de lista reproduce audio sin silenciar,app/src/main/java/com/simpleiptv/player/ui/MainActivity.kt,106-109;192-197,playWhenReady=true sin volume=0f,M3
+H-05,Media,gradlew roto por falta de gradle-wrapper.jar,gradle/wrapper/,,solo gradle-wrapper.properties presente (verificado en disco),M9
+H-06,Media,Volver del reproductor pierde el scroll de la lista,app/src/main/java/com/simpleiptv/player/ui/MainActivity.kt,291-297;174-179,onResume->applyChannelList->scrollToPosition(0),M5
+H-07,Media,Búsqueda desincronizada: player navega por categoría no por resultados,app/src/main/java/com/simpleiptv/player/ui/MainActivity.kt,275-289;199-205,EXTRA_CATEGORY=selectedTab aunque visibleChannels sea de búsqueda,M10
+H-08,Media,Cero tests automatizados en el proyecto,app/build.gradle,42-62,sin testImplementation ni app/src/test,M6
+H-09,Media,Lint desactivado,app/build.gradle,36-39,abortOnError false + checkReleaseBuilds false,M8
+H-10,Media,Sin User-Agent en reproducción (solo en descarga de lista),app/src/main/java/com/simpleiptv/player/util/StreamUtil.kt,12-21,Contraste: ChannelRepository.kt:113 usa UA VLC para descargar,M4
+H-11,Media,Pestañas duplicadas por acentos/mayúsculas,testeo/pruebas/resultados/analisis_lista_real.md,41-42,Mexico/México y Peru/Perú (2 pares reales),M11
+H-12,Media,UTF-16 sin BOM produce nombres rotos,app/src/main/java/com/simpleiptv/player/util/StreamUtil.kt,28-45,Prueba decodeText 2/3 (limitación demostrada),M16
+H-13,Baja,notifyDataSetChanged en todos los adapters,app/src/main/java/com/simpleiptv/player/ui/Adapters.kt,27-36;83-88,4704 re-bindings por cambio de selección,M12
+H-14,Baja,Prefs.favorites() re-parsea JSON en cada llamada,app/src/main/java/com/simpleiptv/player/data/Prefs.kt,49-63,buildTabs + channelsFor(FAV) llaman varias veces,M13
+H-15,Baja,Prefs.sourceName es código muerto,app/src/main/java/com/simpleiptv/player/data/Prefs.kt,32-34,nunca se escribe ni se lee,M19
+H-16,Baja,98 URLs duplicadas exactas en la lista embebida,testeo/pruebas/resultados/analisis_lista_real.json,,"98 URLs, 102 canales extra",M14
+H-17,Baja,Descarga OkHttp no se cancela al salir,app/src/main/java/com/simpleiptv/player/data/ChannelRepository.kt,109-126,falta invokeOnCancellation,M17
+H-18,Baja,Inmersive mode con APIs deprecadas,app/src/main/java/com/simpleiptv/player/ui/PlayerActivity.kt,211-219,systemUiVisibility (deprecado),M18
+H-19,Baja,Media3 1.2.1 desactualizado,app/build.gradle,57-61,existen 1.4.x/1.5.x con fixes HLS,M15
+H-20,Baja,Recursos menores (roundIcon ausente; banner 1 densidad),app/src/main/AndroidManifest.xml,13-14,,M19
+H-21,Baja,Sin indicador visual de favorito en la lista,app/src/main/res/layout/item_channel.xml,,isFavorite existe pero no se muestra,M18
+H-22,Baja,CI no usa el wrapper (por eso no detecta H-05),.github/workflows/build-apk.yml,30,"usa gradle del sistema, no ./gradlew",M9

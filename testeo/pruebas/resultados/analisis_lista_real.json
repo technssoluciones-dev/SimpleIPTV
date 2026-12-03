@@ -1,0 +1,153 @@
+{
+  "archivo": "C:\\Users\\Hans\\Desktop\\Nueva carpeta\\Proyectos\\Colegios\\Planificacion curricular vista jefe utp\\SimpleIPTV\\app\\src\\main\\assets\\lista_integrada.m3u",
+  "bytes": 1121072,
+  "decode_segundos": 0.0014,
+  "parse_segundos": 0.0543,
+  "lineas_totales": 9611,
+  "canales": 4704,
+  "grupos": 145,
+  "lineas_descartadas": 9,
+  "colisiones_stablekey": {
+    "claves_duplicadas": 100,
+    "canales_afectados": 236,
+    "porcentaje": 5.0,
+    "con_tvgid": 95,
+    "solo_nombre_grupo": 5,
+    "ejemplos": [
+      {
+        "key": "id:WillowSports.us",
+        "variantes": [
+          "Willow Sports -> https://amg01269-amg01269c1-firetv-us-5377.playouts.now.amag…",
+          "Willow Sports -> https://amg01269-amg01269c1-sportstribal-emea-5204.playouts.…",
+          "Willow Sports -> https://amg01269-amg01269c1-distrotv-us-5379.playouts.now.am…"
+        ]
+      },
+      {
+        "key": "id:CricketGold.au@SD",
+        "variantes": [
+          "Cricket Gold (1080p) -> https://streams2.sofast.tv/ptnr-yupptv/title-cricketgold/v1/…",
+          "Cricket Gold -> https://d1nj4u39ja4cn0.cloudfront.net/v1/master/9d062541f2ff…",
+          "Cricket Gold -> https://d382r3rgbxdixq.cloudfront.net/scheduler/scheduleMast…"
+        ]
+      },
+      {
+        "key": "id:PTVSports.pk",
+        "variantes": [
+          "PTV Sports HD -> http://filex.me:8080/live/03098001921RDB/03098001921RDB/2471…",
+          "PTV Sports -> http://103.135.253.32:8080/PTV-SPORTS/tracks-v1a1/mono.m3u8",
+          "PTV Sports -> https://tvsen5.aynaott.com/kP9vX2mZ7qL5wN3t/index.m3u8"
+        ]
+      },
+      {
+        "key": "id:ASports.sports",
+        "variantes": [
+          "A Sports -> http://filex.me:8080/live/03098001921RDB/03098001921RDB/2471…",
+          "CricBuzz -> http://rgkkw.live/live/1Aoen7elp5/IgMJ60tmAa/2494.ts"
+        ]
+      },
+      {
+        "key": "id:StrongmanChampionsLeague.uk",
+        "variantes": [
+          "Strongman Champions League -> https://cb4748b76e2c4b11bb5790666256964b.mediatailor.us-east…",
+          "Strongman Champions League -> https://rightsboosterltd-scl-1-nl.samsung.wurl.tv/playlist.m…",
+          "Strongman Champions League -> https://rightsboosterltd-scl-1-dk.samsung.wurl.tv/playlist.m…"
+        ]
+      },
+      {
+        "key": "id:FIFAPlus.uk",
+        "variantes": [
+          "FIFA+ -> https://ba3e2e93.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c…",
+          "FIFA+ -> https://jmp2.uk/plu-660bfc4424e1d000085b5f93.m3u8",
+          "FIFA+ -> https://jmp2.uk/plu-660bfcd07bcd860008796ae8.m3u8"
+        ]
+      },
+      {
+        "key": "id:FIFAPlus.uk@English",
+        "variantes": [
+          "FIFA+ (720p) -> https://jmp2.uk/plu-660c29b5aec9680008f5b4a4.m3u8",
+          "FIFA+ (1080p) -> https://95cedebd.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c…"
+        ]
+      },
+      {
+        "key": "id:TOPBarca.pl",
+        "variantes": [
+          "TOP Barca (1080p) -> https://amg17560-fcb-amg17560c1-rakuten-uk-4891.playouts.now…",
+          "TOP Barca (1080p) -> https://amg17560-fcb-amg17560c1-rakuten-uk-4891.playouts.now…"
+        ]
+      }
+    ]
+  },
+  "urls_duplicadas_exactas": {
+    "total": 98,
+    "canales_extra": 102
+  },
+  "esquemas": {
+    "https": 3405,
+    "http": 1298,
+    "rtsp": 1
+  },
+  "sin_logo": 211,
+  "con_caracteres_no_ascii": 1199,
+  "urls_sin_extension_conocida": 427,
+  "grupos_duplicados_ui": {
+    "total": 2,
+    "ejemplos": [
+      {
+        "canonical": "mexico",
+        "variantes": [
+          "Mexico",
+          "México"
+        ]
+      },
+      {
+        "canonical": "peru",
+        "variantes": [
+          "Peru",
+          "Perú"
+        ]
+      }
+    ]
+  },
+  "top_grupos": [
+    {
+      "grupo": "Italy",
+      "canales": 443
+    },
+    {
+      "grupo": "Live Sports",
+      "canales": 271
+    },
+    {
+      "grupo": "Multi-Sport",
+      "canales": 162
+    },
+    {
+      "grupo": "VOD Italy",
+      "canales": 155
+    },
+    {
+      "grupo": "España",
+      "canales": 152
+    },
+    {
+      "grupo": "Poland",
+      "canales": 139
+    },
+    {
+      "grupo": "Cine / Películas Premium",
+      "canales": 130
+    },
+    {
+      "grupo": "Entretenimiento / Cine / Series",
+      "canales": 128
+    },
+    {
+      "grupo": "Música",
+      "canales": 97
+    },
+    {
+      "grupo": "Entretenimiento Premium",
+      "canales": 91
+    }
+  ]
+}
