@@ -4,12 +4,16 @@ import android.annotation.SuppressLint
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.GestureDetector
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
+import android.widget.ImageButton
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.OptIn
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import androidx.media3.common.PlaybackException
@@ -24,6 +28,7 @@ import com.simpleiptv.player.data.Prefs
 import com.simpleiptv.player.model.Categories
 import com.simpleiptv.player.model.Channel
 import com.simpleiptv.player.util.StreamUtil
+import kotlin.math.abs
 
 /**
  * Reproductor a pantalla completa.
@@ -54,6 +59,13 @@ class PlayerActivity : AppCompatActivity() {
     private lateinit var txtInfo: TextView
     private lateinit var txtError: TextView
     private lateinit var loading: ProgressBar
+    private lateinit var controls: View
+    private lateinit var btnFav: ImageButton
+    private lateinit var btnPrev: ImageButton
+    private lateinit var btnNext: ImageButton
+    private lateinit var btnList: View
+    private lateinit var btnAspect: View
+    private lateinit var gestures: GestureDetector
 
     private var player: ExoPlayer? = null
     private var playlist: List<Channel> = emptyList()
@@ -86,11 +98,14 @@ class PlayerActivity : AppCompatActivity() {
         Prefs.init(applicationContext)
         setContentView(R.layout.activity_player)
         bindViews()
+        setupControls()
         enterImmersiveMode()
 
         val category = intent.getStringExtra(EXTRA_CATEGORY) ?: Categories.ALL
         val key = intent.getStringExtra(EXTRA_KEY) ?: Prefs.lastChannelKey
-        playlist = ChannelRepository.channelsFor(category).ifEmpty { ChannelRepository.channels() }
+        val queue = ChannelRepository.playbackQueue
+        playlist = queue.ifEmpty { ChannelRepository.channelsFor(category) }
+            .ifEmpty { ChannelRepository.channels() }
         index = playlist.indexOfFirst { it.stableKey == key }.let { if (it >= 0) it else 0 }
 
         player = ExoPlayer.Builder(this).build()
@@ -107,6 +122,12 @@ class PlayerActivity : AppCompatActivity() {
         txtInfo = findViewById(R.id.txtInfo)
         txtError = findViewById(R.id.txtError)
         loading = findViewById(R.id.loading)
+        controls = findViewById(R.id.controls)
+        btnFav = findViewById(R.id.btnFav)
+        btnPrev = findViewById(R.id.btnPrev)
+        btnNext = findViewById(R.id.btnNext)
+        btnList = findViewById(R.id.btnList)
+        btnAspect = findViewById(R.id.btnAspect)
     }
 
     private fun playIndex(i: Int) {
@@ -119,11 +140,13 @@ class PlayerActivity : AppCompatActivity() {
         val channel = playlist[index]
 
         txtChannel.text = channel.name
-        txtInfo.text = "${channel.group}  •  ${index + 1}/${playlist.size}"
+        updateInfo(channel)
         Prefs.lastChannelKey = channel.stableKey
         Prefs.pushRecent(channel.stableKey)
+        updateFavIcon()
 
         retries = 0
+        handler.removeCallbacksAndMessages(null)   // cancela reintentos del canal anterior
         txtError.isVisible = false
         loading.isVisible = true
         showOverlay()
@@ -131,6 +154,26 @@ class PlayerActivity : AppCompatActivity() {
         player?.setMediaItem(StreamUtil.buildMediaItem(channel.url))
         player?.prepare()
         player?.playWhenReady = true
+    }
+
+    /** La estrella del overlay refleja si el canal actual es favorito. */
+    private fun updateInfo(channel: Channel) {
+        val star = if (Prefs.isFavorite(channel.stableKey)) "★  " else ""
+        txtInfo.text = "$star${channel.group}  •  ${index + 1}/${playlist.size}"
+    }
+
+    /** Mantener OK (clic largo) agrega/quita el canal actual de favoritos. */
+    private fun toggleFavorite() {
+        if (playlist.isEmpty()) return
+        val channel = playlist[index]
+        val added = Prefs.toggleFavorite(channel.stableKey)
+        Toast.makeText(
+            this,
+            if (added) R.string.favorite_added else R.string.favorite_removed,
+            Toast.LENGTH_SHORT
+        ).show()
+        updateInfo(channel)
+        showOverlay()
     }
 
     private fun handleError() {
@@ -153,14 +196,26 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         when (keyCode) {
-            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP -> {
+            // ARRIBA/ABAJO recorren la lista visible (como el foco en la lista).
+            KeyEvent.KEYCODE_DPAD_UP -> {
                 playIndex(index - 1); return true
             }
-            KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN -> {
+            KeyEvent.KEYCODE_DPAD_DOWN -> {
                 playIndex(index + 1); return true
             }
+            // CH+ / CH− del mando avanzan o retroceden un canal (convención de TV).
+            KeyEvent.KEYCODE_CHANNEL_UP -> {
+                playIndex(index + 1); return true
+            }
+            KeyEvent.KEYCODE_CHANNEL_DOWN -> {
+                playIndex(index - 1); return true
+            }
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
-                toggleOverlay(); return true
+                if (event?.repeatCount == 0) {
+                    event.startTracking()
+                    toggleOverlay()
+                }
+                return true
             }
             KeyEvent.KEYCODE_MENU -> {
                 toggleOverlay(); return true
@@ -173,6 +228,101 @@ class PlayerActivity : AppCompatActivity() {
             }
         }
         return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyLongPress(keyCode: Int, event: KeyEvent?): Boolean {
+        when (keyCode) {
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
+                // Clic corto: info. Clic largo: favorito (ver onKeyUp / onKeyLongPress)
+                event?.let { if (it.repeatCount == 0) it.startTracking() }
+                return true
+            }
+        }
+        return super.onKeyLongPress(keyCode, event)
+    }
+
+    // ---------- Controles táctiles y favoritos ----------
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun setupControls() {
+        btnPrev.setOnClickListener { playIndex(index - 1) }
+        btnNext.setOnClickListener { playIndex(index + 1) }
+        btnFav.setOnClickListener { toggleFavoriteCurrent() }
+        btnAspect.setOnClickListener { cycleResizeMode(1) }
+        btnList.setOnClickListener { showChannelList() }
+
+        gestures = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(e: MotionEvent): Boolean = true
+
+            override fun onSingleTapUp(e: MotionEvent): Boolean {
+                toggleOverlay()
+                return true
+            }
+
+            override fun onFling(
+                e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float
+            ): Boolean {
+                if (e1 == null) return false
+                val dx = e2.x - e1.x
+                val dy = e2.y - e1.y
+                if (abs(dy) > abs(dx) && abs(dy) > 120) {
+                    // Deslizar hacia arriba = canal siguiente; hacia abajo = anterior
+                    playIndex(if (dy < 0) index + 1 else index - 1)
+                    return true
+                }
+                return false
+            }
+        })
+        playerView.setOnTouchListener { _, ev -> gestures.onTouchEvent(ev) }
+    }
+
+    private fun toggleFavoriteCurrent() {
+        val ch = playlist.getOrNull(index) ?: return
+        val added = Prefs.toggleFavorite(ch.stableKey)
+        updateFavIcon()
+        Toast.makeText(
+            this,
+            if (added) R.string.favorite_added else R.string.favorite_removed,
+            Toast.LENGTH_SHORT
+        ).show()
+        showOverlay()
+    }
+
+    private fun updateFavIcon() {
+        val ch = playlist.getOrNull(index) ?: return
+        btnFav.setImageResource(
+            if (Prefs.isFavorite(ch.stableKey)) R.drawable.ic_star_on else R.drawable.ic_star_off
+        )
+    }
+
+    private fun showChannelList() {
+        val names = playlist.mapIndexed { i, c -> "${i + 1}. ${c.name}" }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.channel_list)
+            .setSingleChoiceItems(names, index) { d, which ->
+                d.dismiss()
+                playIndex(which)
+            }
+            .show()
+    }
+
+    // OK corto = mostrar/ocultar info; OK largo = favorito
+    override fun onKeyLongPress(keyCode: Int, event: KeyEvent?): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
+            toggleFavoriteCurrent()
+            return true
+        }
+        return super.onKeyLongPress(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
+        if ((keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) &&
+            event != null && event.isTracking && !event.isCanceled
+        ) {
+            toggleOverlay()
+            return true
+        }
+        return super.onKeyUp(keyCode, event)
     }
 
     private fun cycleResizeMode(direction: Int) {
@@ -204,12 +354,14 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun showOverlay() {
         overlay.isVisible = true
+        controls.isVisible = true
         handler.removeCallbacks(hideOverlayRunnable)
         handler.postDelayed(hideOverlayRunnable, OVERLAY_TIMEOUT_MS)
     }
 
     private fun hideOverlay() {
         overlay.isVisible = false
+        controls.isVisible = false
     }
 
     @SuppressLint("InlinedApi")
@@ -220,6 +372,18 @@ class PlayerActivity : AppCompatActivity() {
                 View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
                 View.SYSTEM_UI_FLAG_LOW_PROFILE
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // El player se libera en onStop; al volver (HOME, otra app) hay que recrearlo
+        // o la pantalla queda en negro.
+        if (player == null) {
+            player = ExoPlayer.Builder(this).build()
+            playerView.player = player
+            player?.addListener(playerListener)
+            if (playlist.isNotEmpty()) playIndex(index)
+        }
     }
 
     override fun onStop() {

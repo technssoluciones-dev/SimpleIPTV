@@ -37,6 +37,13 @@ object ChannelRepository {
     @Volatile private var cache: List<Channel> = emptyList()
     @Volatile private var groups: List<String> = emptyList()
 
+    /**
+     * Cola exacta que el reproductor debe usar (incluye resultados de búsqueda o
+     * la pestaña RECIENTES). Evita que al abrir un canal desde una búsqueda el
+     * reproductor caiga en el canal 0 de otra categoría.
+     */
+    @Volatile var playbackQueue: List<Channel> = emptyList()
+
     private val http = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)

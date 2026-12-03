@@ -7,8 +7,10 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import androidx.core.view.isVisible
 import coil.load
 import com.simpleiptv.player.R
+import com.simpleiptv.player.data.Prefs
 import com.simpleiptv.player.model.Channel
 
 /**
@@ -23,11 +25,19 @@ class ChannelAdapter(
 
     private val items = mutableListOf<Channel>()
     private var selectedKey: String? = null
+    private var favKeys: Set<String> = emptySet()
 
     fun submit(list: List<Channel>) {
         items.clear()
         items.addAll(list)
+        favKeys = Prefs.favorites().toHashSet()
         notifyDataSetChanged()
+    }
+
+    /** Recarga los favoritos y repinta la lista sin perder el foco (payload evita recrear filas). */
+    fun refreshFavorites() {
+        favKeys = Prefs.favorites().toHashSet()
+        notifyItemRangeChanged(0, items.size, "fav")
     }
 
     fun setSelected(key: String?) {
@@ -38,6 +48,7 @@ class ChannelAdapter(
     class ChannelViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val logo: ImageView = view.findViewById(R.id.ivLogo)
         val name: TextView = view.findViewById(R.id.tvName)
+        val favorite: ImageView = view.findViewById(R.id.ivFavorite)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ChannelViewHolder {
@@ -50,11 +61,12 @@ class ChannelAdapter(
 
     override fun onBindViewHolder(holder: ChannelViewHolder, position: Int) {
         val channel = items[position]
-        holder.name.text = channel.name
+        holder.name.text = if (channel.stableKey in favKeys) "★ ${channel.name}" else channel.name
         holder.name.setTypeface(
             null,
             if (channel.stableKey == selectedKey) Typeface.BOLD else Typeface.NORMAL
         )
+        holder.favorite.isVisible = Prefs.isFavorite(channel.stableKey)
 
         if (channel.logo.isNotBlank()) {
             holder.logo.load(channel.logo) {

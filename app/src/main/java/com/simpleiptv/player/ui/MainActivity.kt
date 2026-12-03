@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.View
 import android.widget.EditText
 import android.widget.ImageView
@@ -60,6 +61,8 @@ class MainActivity : AppCompatActivity() {
     private var visibleChannels: List<Channel> = emptyList()
     private var searchQuery: String? = null
     private var previewJob: Job? = null
+    private var lastPreviewChannel: Channel? = null
+    private var focusedChannel: Channel? = null
     private var lastBackTime = 0L
 
     private val playerListener = object : Player.Listener {
@@ -106,6 +109,7 @@ class MainActivity : AppCompatActivity() {
         player = ExoPlayer.Builder(this).build()
         playerView.player = player
         player?.addListener(playerListener)
+        player?.volume = 0f          // el preview no debe sonar
         player?.playWhenReady = true
 
         initialLoad()
@@ -151,13 +155,25 @@ class MainActivity : AppCompatActivity() {
         if (idx >= 0) {
             channelAdapter.setSelected(lastKey)
             channelsRv.scrollToPosition(idx)
+            focusChannelAt(idx)
+        }
+    }
+
+    /** Pone el foco del mando en un canal concreto (para que ARRIBA/ABAJO funcione ya). */
+    private fun focusChannelAt(position: Int) {
+        if (position < 0) return
+        channelsRv.post {
+            val lm = channelsRv.layoutManager as? LinearLayoutManager ?: return@post
+            lm.findViewByPosition(position)?.requestFocus()
         }
     }
 
     private fun buildTabs() {
         val list = mutableListOf(Categories.ALL)
-        if (Prefs.favorites().isNotEmpty()) list.add(Categories.FAV)
-        if (Prefs.recents().isNotEmpty()) list.add(Categories.REC)
+        // Solo mostramos pestañas que tengan canales: si la lista cambió y un
+        // favorito/reciente ya no existe, no debe quedar una pestaña vacía.
+        if (ChannelRepository.channelsFor(Categories.FAV).isNotEmpty()) list.add(Categories.FAV)
+        if (ChannelRepository.channelsFor(Categories.REC).isNotEmpty()) list.add(Categories.REC)
         list.addAll(ChannelRepository.groups())
         tabs = list
         tabAdapter.submit(list, selectedTab)
@@ -171,14 +187,19 @@ class MainActivity : AppCompatActivity() {
         applyChannelList(ChannelRepository.channelsFor(category), category)
     }
 
-    private fun applyChannelList(list: List<Channel>, title: String) {
+    private fun applyChannelList(list: List<Channel>, title: String, keepPosition: Boolean = false) {
+        val first = (channelsRv.layoutManager as? LinearLayoutManager)
+            ?.findFirstVisibleItemPosition() ?: 0
         visibleChannels = list
-        headerTitle.text = getString(R.string.channel_list_count, title, list.size)
+        headerTitle.text = resources.getQuantityString(
+            R.plurals.channel_list_count_plural, list.size, title, list.size
+        )
         channelAdapter.submit(list)
-        channelsRv.scrollToPosition(0)
+        channelsRv.scrollToPosition(if (keepPosition) first.coerceAtLeast(0) else 0)
     }
 
     private fun onChannelFocused(channel: Channel) {
+        focusedChannel = channel
         infoName.text = channel.name
         infoGroup.text = channel.group
         // Cambio diferido: evita abrir una conexión por cada movimiento del foco
@@ -190,6 +211,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun playPreview(channel: Channel) {
+        lastPreviewChannel = channel
         val p = player ?: return
         p.setMediaItem(StreamUtil.buildMediaItem(channel.url))
         p.prepare()
@@ -199,6 +221,9 @@ class MainActivity : AppCompatActivity() {
     private fun openPlayer(channel: Channel) {
         Prefs.lastChannelKey = channel.stableKey
         Prefs.pushRecent(channel.stableKey)
+        // El reproductor recibe exactamente lo que se ve en pantalla
+        // (búsqueda, favoritos, recientes o una categoría).
+        ChannelRepository.playbackQueue = visibleChannels
         val intent = Intent(this, PlayerActivity::class.java)
         intent.putExtra(PlayerActivity.EXTRA_CATEGORY, selectedTab)
         intent.putExtra(PlayerActivity.EXTRA_KEY, channel.stableKey)
@@ -207,13 +232,20 @@ class MainActivity : AppCompatActivity() {
 
     private fun toggleFavorite(channel: Channel) {
         val added = Prefs.toggleFavorite(channel.stableKey)
+        channelAdapter.refreshFavorites()
         Toast.makeText(
             this,
             if (added) R.string.favorite_added else R.string.favorite_removed,
             Toast.LENGTH_SHORT
         ).show()
         buildTabs()
-        if (selectedTab == Categories.FAV) selectCategory(Categories.FAV)
+        when {
+            selectedTab == Categories.FAV -> {
+                // Si se quitó el último favorito, la pestaña deja de existir.
+                selectCategory(if (Prefs.favorites().isEmpty()) Categories.ALL else Categories.FAV)
+            }
+            else -> channelAdapter.notifyDataSetChanged()
+        }
     }
 
     @SuppressLint("ShowToast")
@@ -290,10 +322,34 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        // Favoritos/recientes pueden haber cambiado mientras el reproductor estaba abierto
-        if (this::channelAdapter.isInitialized && visibleChannels.isNotEmpty() && searchQuery == null) {
-            applyChannelList(ChannelRepository.channelsFor(selectedTab), selectedTab)
+        // Favoritos/recientes/último canal pueden haber cambiado en el reproductor.
+        if (!this::channelAdapter.isInitialized || ChannelRepository.channels().isEmpty()) return
+        if (searchQuery != null) {
+            applySearch(searchQuery!!)
+            return
         }
+        buildTabs()
+        val category = if (tabs.contains(selectedTab)) selectedTab else Categories.ALL
+        selectedTab = category
+        tabAdapter.submit(tabs, category)
+        applyChannelList(ChannelRepository.channelsFor(category), category, keepPosition = true)
+
+        // Resaltar (y mostrar) el último canal reproducido.
+        val key = Prefs.lastChannelKey
+        val idx = visibleChannels.indexOfFirst { it.stableKey == key }
+        if (idx >= 0) {
+            channelAdapter.setSelected(key)
+            channelsRv.scrollToPosition(idx)
+            focusChannelAt(idx)
+        }
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        // Atajo de mando: MENÚ marca/desmarca como favorito el canal enfocado.
+        if (keyCode == KeyEvent.KEYCODE_MENU) {
+            focusedChannel?.let { toggleFavorite(it); return true }
+        }
+        return super.onKeyDown(keyCode, event)
     }
 
     @Deprecated("Deprecated in Java")
@@ -314,10 +370,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
-        if (player == null && Prefs.hasSource) {
+        if (player == null && ChannelRepository.channels().isNotEmpty()) {
             player = ExoPlayer.Builder(this).build()
             playerView.player = player
             player?.addListener(playerListener)
+            player?.volume = 0f
+            player?.playWhenReady = true
+            // Reanudar el preview del último canal enfocado.
+            lastPreviewChannel?.let { playPreview(it) }
         }
     }
 

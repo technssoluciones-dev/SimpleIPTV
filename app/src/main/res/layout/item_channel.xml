@@ -28,4 +28,14 @@
         android:maxLines="2"
         android:textColor="@android:color/white"
         android:textSize="15sp" />
+
+    <!-- Estrella: solo visible si el canal es favorito -->
+    <ImageView
+        android:id="@+id/ivFavorite"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginStart="8dp"
+        android:contentDescription="@string/favorite"
+        android:src="@drawable/ic_star"
+        android:visibility="gone" />
 </LinearLayout>

@@ -17,9 +17,14 @@ data class Channel(
     val logo: String = "",
     val tvgId: String = ""
 ) {
-    val stableKey: String =
-        if (tvgId.isNotBlank()) "id:$tvgId"
-        else "n:${normalize(name)}|g:${normalize(group)}"
+    val stableKey: String = run {
+        // La URL entra en la clave para que dos canales con el mismo tvg-id
+        // (habitual en listas IPTV) no compartan favorito/reciente.
+        val urlPart = Integer.toHexString(url.hashCode())
+        val id = tvgId.trim()
+        if (id.isNotBlank()) "id:$id@$urlPart"
+        else "n:${normalize(name)}|g:${normalize(group)}@$urlPart"
+    }
 
     companion object {
         /** Minúsculas sin acentos ni símbolos, para búsquedas y claves. */
